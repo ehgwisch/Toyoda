@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal de embarques</title>
+<meta name="claude:search" content="Prototipo navegable de un portal de seguimiento de embarques de importación de maquinaria y equipo: resumen con indicadores (en tránsito, en aduana, con retraso, por recibir), lista de embarques con PO, forwarder y modo, detalle de cada equipo con ruta origen, puerto y planta, línea de tiempo y documentos, vista de Ingeniería y Compras con riesgo para el arranque y lista de preparación, documentos y alertas de cambio de ETA. Barra lateral azul marino y tarjetas blancas, como un sistema de track and trace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef2f7,#0d1520);--card:light-dark(#fff,#152131);--ink:light-dark(#0e1b2b,#e8eef5);--soft:light-dark(#5b6a7c,#93a3b5);
+  --line:light-dark(#d8e0ea,#243447);--fill:light-dark(#f2f5f9,#1b2a3c);
+  --navy:#0b2a4a;--blue:light-dark(#1565c0,#5aa2f0);--bluebg:light-dark(#e3eefb,#16304d);
+  --orange:light-dark(#d97100,#ffa23a);--orangebg:light-dark(#fff1de,#3a2a14);
+  --red:light-dark(#c62828,#ff6b6b);--redbg:light-dark(#fde7e7,#3d1a1d);
+  --green:light-dark(#2e7d32,#6fcf76);--greenbg:light-dark(#e5f4e6,#183320)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,3.6vw,40px)}h2{font-size:19px}h3{font-size:16px}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100%}
+aside{background:var(--navy);color:#d7e3f1;padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.brand{font:700 18px/1.15 "Inter Tight",sans-serif;color:#fff;padding:0 8px}
+.brand small{display:block;font:500 13px Inter,sans-serif;color:#9fb6cf;margin-top:4px}
+aside nav{display:grid;gap:4px}
+aside nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:8px;color:#d7e3f1;text-decoration:none}
+aside nav a[aria-current]{background:#1565c0;color:#fff}
+aside nav a .n{margin-left:auto;background:#f08a00;color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 8px}
+aside .proto{margin-top:auto;font-size:13px;color:#9fb6cf;padding:0 8px}
+@media(max-width:820px){.shell{grid-template-columns:1fr}aside{padding:12px 16px;gap:8px}aside nav{grid-auto-flow:column;overflow-x:auto}aside nav a{white-space:nowrap}aside .proto{display:none}}
+main{padding:24px max(16px,3vw) 64px;max-width:1280px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top p{margin:6px 0 0;color:var(--soft)}
+.banner{background:var(--bluebg);color:var(--ink);border-radius:8px;padding:8px 14px;font-size:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.muted{color:var(--soft)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;font-weight:600;text-decoration:none}
+.btn.alt{background:var(--card);color:var(--blue);border-color:var(--line)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+input[type=search],input[type=text],select,textarea{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+textarea{width:100%;resize:vertical}
+/* indicadores */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;text-align:left;width:100%}
+.kpi .ic{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center}
+.kpi .ic svg{width:28px;height:28px}
+.kpi b{display:block;font:700 34px/1 "Inter Tight",sans-serif}
+.k-blue .ic{background:var(--bluebg);color:var(--blue)}.k-orange .ic{background:var(--orangebg);color:var(--orange)}
+.k-red .ic{background:var(--redbg);color:var(--red)}.k-red b{color:var(--red)}.k-green .ic{background:var(--greenbg);color:var(--green)}
+.kpi[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+/* tabla */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:600;color:var(--soft);text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--fill);vertical-align:top}
+tr.go{cursor:pointer}tr.go:hover td{background:var(--fill)}
+.eq{font-weight:600}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--bluebg);color:var(--blue)}
+.t-aduana{background:var(--orangebg);color:var(--orange)}.t-late{background:var(--redbg);color:var(--red)}.t-ok{background:var(--greenbg);color:var(--green)}.t-gris{background:var(--fill);color:var(--soft)}
+.late{color:var(--red);font-weight:600}
+.mode{display:inline-flex;align-items:center;gap:6px}.mode svg{width:18px;height:18px;color:var(--soft)}
+/* detalle */
+.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.grid2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.stackv{display:grid;gap:16px}
+.route{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:18px 0 8px}
+.node{text-align:center;max-width:9em}
+.node i{display:block;width:18px;height:18px;border-radius:50%;margin:0 auto 6px;background:var(--card);border:4px solid var(--line)}
+.node.on i{border-color:var(--blue);background:var(--blue)}
+.node b{display:block;font-size:14px}.node span{font-size:13px;color:var(--soft)}
+.leg{height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.leg i{position:absolute;inset:0 auto 0 0;background:var(--blue)}
+.leg em{position:absolute;top:-24px;left:0;right:0;text-align:center;font-style:normal;font-size:12px;color:var(--soft)}
+.dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.date{background:var(--fill);border-radius:10px;padding:12px 14px}
+.date span{font-size:13px;color:var(--soft)}.date b{display:block;font:700 24px/1.1 "Inter Tight",sans-serif;margin-top:2px}
+.date.warn{background:var(--orangebg)}.date.warn b{color:var(--orange)}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.steps li{position:relative;padding-top:28px;font-size:14px;padding-right:6px}
+.steps li::before{content:"";position:absolute;top:7px;left:0;right:0;height:4px;background:var(--line)}
+.steps li::after{content:"";position:absolute;top:0;left:0;width:18px;height:18px;border-radius:50%;background:var(--card);border:4px solid var(--line)}
+.steps li.done::before,.steps li.done::after{background:var(--blue);border-color:var(--blue)}
+.steps li.now::after{border-color:var(--blue);box-shadow:0 0 0 4px var(--bluebg)}
+.steps b{display:block}.steps span{color:var(--soft);font-size:13px}
+@media(max-width:640px){.steps{grid-template-columns:1fr}.steps li{padding:0 0 14px 30px}.steps li::before{top:18px;bottom:0;left:7px;right:auto;width:4px;height:auto}.steps li:last-child::before{display:none}}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:12px 0 0}
+dt{color:var(--soft);font-size:14px}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.tl{list-style:none;margin:12px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--fill)}
+.tl time{font-size:14px;color:var(--soft)}
+.docs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.doc-miss{border-style:dashed;color:var(--soft)}
+.alert{display:flex;gap:12px;background:var(--orangebg);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.alert.red{background:var(--redbg)}
+.alert svg{flex:none;width:22px;height:22px;color:var(--orange)}.alert.red svg{color:var(--red)}
+.alert p{margin:2px 0 0;font-size:14px}
+/* ingeniería y compras */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{min-height:44px;padding:0 16px;border:0;background:none;border-bottom:3px solid transparent;cursor:pointer;font-weight:600;color:var(--soft)}
+.tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+.risk{display:inline-block;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700}
+.r-alto{background:var(--redbg);color:var(--red)}.r-medio{background:var(--orangebg);color:var(--orange)}.r-bajo{background:var(--greenbg);color:var(--green)}
+.check{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
+.check label{display:flex;gap:10px;align-items:center;min-height:40px;font-weight:500;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--blue)}
+.check .no{color:var(--soft)}
+.thread{margin-top:12px;border-top:1px solid var(--fill);padding-top:10px}
+.msg{font-size:14px;padding:6px 0}.msg b{font-weight:600}
+.bar{height:8px;background:var(--fill);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--blue)}
+.note{font-size:13px;color:var(--soft);margin-top:16px}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(720px,calc(100vw - 24px));width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(11,42,74,.55)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sheet{margin:18px;padding:24px;background:#fff;color:#111;border:1px solid #ddd;font-size:14px;max-height:62vh;overflow:auto}
+.sheet td,.sheet th{color:#111;border-color:#e5e5e5;padding:6px}
+.sheet .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 18px;margin:12px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">Shipment Tracking<small>Portal de embarques</small></div>
+    <nav id="nav">
+      <a href="#resumen" data-v="resumen">Resumen</a>
+      <a href="#embarques" data-v="embarques">Embarques</a>
+      <a href="#maquinaria" data-v="maquinaria">Maquinaria</a>
+      <a href="#documentos" data-v="documentos">Documentos</a>
+      <a href="#alertas" data-v="alertas">Alertas <span class="n" id="nalertas"></span></a>
+    </nav>
+    <p class="proto">Prototipo. Datos, rutas y fechas ilustrativos; no es seguimiento en vivo.</p>
+  </aside>
+  <main id="app"><p class="muted">Cargando…</p></main>
+</div>
+<dialog id="dlg">
+  <div class="dh"><h2 id="dlg-t">Documento</h2><button class="btn alt sm" id="dlg-x" type="button">Cerrar</button></div>
+  <div class="sheet" id="dlg-b"></div>
+</dialog>
+
+<script>
+{
+const HOY = new Date(2026, 11, 14);
+const PASOS = ['Recolección', 'Embarcado', 'En tránsito', 'Arribo', 'Aduana', 'Planta'];
+const DOCS = { factura: 'Factura comercial', packing: 'Packing list', bl: 'BL / guía aérea', pedimento: 'Pedimento', seguro: 'Póliza de seguro', certificado: 'Certificado de origen' };
+const ICO = {
+  barco: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M5 14V9h14v5"/><path d="M12 9V4M9 4h6"/></svg>',
+  avion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l20-6-6 13-3-6z"/><path d="M13 14l-5 5"/></svg>',
+  camion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+  aduana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>',
+  alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  caja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>'
+};
+const MODO = { 'Marítimo': 'barco', 'Aéreo': 'avion', 'Terrestre': 'camion' };
+
+// Datos de ejemplo (equipos, PO, forwarders, buques y fechas inventados)
+const E = [
+  { id: 'molino', eq: 'Molino UGM3-360CLGH', po: 'GEMO-001', prov: 'Fabricante en Japón', origen: 'Nagoya, Japón', puerto: 'Manzanillo', modo: 'Marítimo', fw: 'Forwarder A', transp: 'MV Pacific Aurora · viaje 214E', carga: '1 × 40 HC + 1 flat rack', bl: 'NGOMZO2611482', incoterm: 'FOB Nagoya', paso: 2,
+    salio: '2026-11-24', etaPuerto: '2026-12-18', etaPlanta: '2026-12-22', etaAntes: '2026-12-20', requerida: '2026-12-20', proyecto: 'Línea de mezclado 2', area: 'Ingeniería de procesos',
+    cambio: 'El buque se retrasó 2 días por congestión en el puerto de transbordo.',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', false], ['Seguro por validar', false], ['Preparación de instalación', false]],
+    ev: [[0, '2026-11-18', 'Recolectado en planta del fabricante'], [1, '2026-11-24', 'Zarpó de Nagoya'], [2, '2026-12-09', 'Transbordo en Busan'], [2, '2026-12-12', 'Forwarder A avisa: ETA puerto pasa del 16 al 18-dic']],
+    docs: { factura: 'INV-JP-55102', packing: 'PL-55102', bl: 'NGOMZO2611482', certificado: 'CO-JP-8841' },
+    hilo: [['Compras', '12-dic', 'El forwarder confirma nueva ETA a puerto: 18-dic.'], ['Ingeniería', '13-dic', 'Con entrega el 22 el arranque se mueve dos días; cimentación lista el 19.']] },
+  { id: 'inyectora', eq: 'Inyectora de hule 400 t', po: 'GEMO-002', prov: 'Fabricante en Japón', origen: 'Yokohama, Japón', puerto: 'Manzanillo', modo: 'Marítimo', fw: 'Forwarder B', transp: 'MV Ocean Crest · viaje 088E', carga: '2 × 40 HC', bl: 'YOKMZO2611370', incoterm: 'CIF Manzanillo', paso: 4,
+    salio: '2026-11-15', etaPuerto: '2026-12-10', etaPlanta: '2026-12-17', requerida: '2026-12-19', proyecto: 'Celda de inyección 5', area: 'Ingeniería de manufactura',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', true], ['Seguro por validar', true], ['Preparación de instalación', false]],
+    ev: [[0, '2026-11-10', 'Recolectado'], [1, '2026-11-15', 'Zarpó de Yokohama'], [2, '2026-11-28', 'En ruta'], [3, '2026-12-10', 'Descargado en Manzanillo'], [4, '2026-12-12', 'Pedimento pagado, en espera de modulación']],
+    docs: { factura: 'INV-JP-55037', packing: 'PL-55037', bl: 'YOKMZO2611370', pedimento: '26 07 3001 6011204', seguro: 'POL-77821', certificado: 'CO-JP-8790' }, hilo: [] },
+  { id: 'extrusora', eq: 'Extrusora de perfiles EX-90', po: 'GEMO-003', prov: 'Fabricante en Alemania', origen: 'Hamburgo, Alemania', puerto: 'Veracruz', modo: 'Marítimo', fw: 'Forwarder C', transp: 'MV Atlantic Bridge · viaje 31W', carga: '1 × 40 HC', bl: 'HAMVER2611211', incoterm: 'FCA Hamburgo', paso: 2,
+    salio: '2026-12-02', etaPuerto: '2026-12-27', etaPlanta: '2026-12-31', requerida: '2027-01-12', proyecto: 'Línea de burletes 3', area: 'Ingeniería de procesos',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', false], ['Seguro por validar', true], ['Preparación de instalación', false]],
+    ev: [[0, '2026-11-28', 'Recolectado'], [1, '2026-12-02', 'Zarpó de Hamburgo'], [2, '2026-12-11', 'Cruzando el Atlántico']],
+    docs: { factura: 'INV-DE-2291', packing: 'PL-2291', bl: 'HAMVER2611211', seguro: 'POL-77840' }, hilo: [] },
+  { id: 'chiller', eq: 'Equipo auxiliar · chiller 30 TR', po: 'GEMO-004', prov: 'Fabricante en Estados Unidos', origen: 'Houston, EUA', puerto: 'Nuevo Laredo', modo: 'Terrestre', fw: 'Forwarder A', transp: 'Caja 53 pies · tráiler 4471', carga: '1 caja seca', bl: 'BOL-HOU-99812', incoterm: 'DAP Nuevo Laredo', paso: 4,
+    salio: '2026-12-10', etaPuerto: '2026-12-12', etaPlanta: '2026-12-16', etaAntes: '2026-12-15', requerida: '2026-12-15', proyecto: 'Línea de mezclado 2', area: 'Mantenimiento',
+    cambio: 'Reconocimiento aduanal (semáforo rojo) en Nuevo Laredo.',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', true], ['Seguro por validar', true], ['Preparación de instalación', true]],
+    ev: [[0, '2026-12-09', 'Recolectado en Houston'], [1, '2026-12-10', 'Salió de Houston'], [3, '2026-12-12', 'Llegó a Nuevo Laredo'], [4, '2026-12-13', 'Reconocimiento aduanal en proceso']],
+    docs: { factura: 'INV-US-7810', packing: 'PL-7810', bl: 'BOL-HOU-99812', pedimento: '26 24 3712 6011520' }, hilo: [['Mantenimiento', '13-dic', '¿Liberan hoy? Necesitamos el chiller para la prueba del 15.']] },
+  { id: 'refacciones', eq: 'Refacciones · sellos y husillos', po: 'GEMO-005', prov: 'Fabricante en Japón', origen: 'Narita, Japón', puerto: 'AICM', modo: 'Aéreo', fw: 'Forwarder C', transp: 'Vuelo de carga · guía 205-55418820', carga: '6 cajas · 312 kg', bl: '205-55418820', incoterm: 'EXW', paso: 3,
+    salio: '2026-12-12', etaPuerto: '2026-12-13', etaPlanta: '2026-12-15', requerida: '2026-12-18', proyecto: 'Mantenimiento mayor prensa 7', area: 'Mantenimiento',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', true], ['Seguro por validar', true], ['Preparación de instalación', true]],
+    ev: [[0, '2026-12-11', 'Recolectado'], [1, '2026-12-12', 'Despegó de Narita'], [3, '2026-12-13', 'Aterrizó, en almacén fiscal']],
+    docs: { factura: 'INV-JP-55120', packing: 'PL-55120', bl: '205-55418820' }, hilo: [] },
+  { id: 'horno', eq: 'Horno de vulcanizado continuo', po: 'GEMO-006', prov: 'Fabricante en China', origen: 'Shanghái, China', puerto: 'Lázaro Cárdenas', modo: 'Marítimo', fw: 'Forwarder B', transp: 'MV Jade Horizon · viaje 52E', carga: '3 × 40 HC + 1 open top', bl: 'SHALZC2611690', incoterm: 'FOB Shanghái', paso: 1,
+    salio: '2026-12-08', etaPuerto: '2027-01-05', etaPlanta: '2027-01-10', requerida: '2027-01-20', proyecto: 'Línea de burletes 3', area: 'Ingeniería de procesos',
+    prep: [['Documentos recibidos', false], ['Cimentación por verificar', false], ['Seguro por validar', true], ['Preparación de instalación', false]],
+    ev: [[0, '2026-12-03', 'Recolectado'], [1, '2026-12-08', 'Zarpó de Shanghái']],
+    docs: { factura: 'INV-CN-3318', bl: 'SHALZC2611690', seguro: 'POL-77852' }, hilo: [] },
+  { id: 'robot', eq: 'Robot de desmoldeo 6 ejes', po: 'GEMO-007', prov: 'Fabricante en Japón', origen: 'Osaka, Japón', puerto: 'Manzanillo', modo: 'Marítimo', fw: 'Forwarder A', transp: 'Por asignar', carga: '1 × 20 GP', bl: '', incoterm: 'FOB Osaka', paso: 0,
+    salio: '', etaPuerto: '2027-01-14', etaPlanta: '2027-01-19', requerida: '2027-01-25', proyecto: 'Celda de inyección 5', area: 'Ingeniería de manufactura',
+    prep: [['Documentos recibidos', false], ['Cimentación por verificar', false], ['Seguro por validar', false], ['Preparación de instalación', false]],
+    ev: [[0, '2026-12-11', 'Lista para recolección el 17-dic']], docs: {}, hilo: [] },
+  { id: 'moldes', eq: 'Juego de moldes para volante', po: 'GEMO-008', prov: 'Fabricante en Tailandia', origen: 'Laem Chabang, Tailandia', puerto: 'Manzanillo', modo: 'Marítimo', fw: 'Forwarder C', transp: 'MV Siam Pearl · viaje 17E', carga: '1 × 20 GP', bl: 'LCHMZO2611905', incoterm: 'CIF Manzanillo', paso: 2,
+    salio: '2026-11-30', etaPuerto: '2026-12-23', etaPlanta: '2026-12-29', requerida: '2027-01-08', proyecto: 'Nuevo modelo volante', area: 'Ingeniería de producto',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', true], ['Seguro por validar', true], ['Preparación de instalación', false]],
+    ev: [[0, '2026-11-26', 'Recolectado'], [1, '2026-11-30', 'Zarpó de Laem Chabang'], [2, '2026-12-10', 'En ruta por el Pacífico']],
+    docs: { factura: 'INV-TH-1102', packing: 'PL-1102', bl: 'LCHMZO2611905', seguro: 'POL-77861', certificado: 'CO-TH-0331' }, hilo: [] },
+  { id: 'banda', eq: 'Transportador de banda', po: 'GEMO-009', prov: 'Fabricante en Estados Unidos', origen: 'Monterrey (cruce)', puerto: 'Nuevo Laredo', modo: 'Terrestre', fw: 'Forwarder B', transp: 'Caja 53 pies · tráiler 2209', carga: '1 caja seca', bl: 'BOL-SAT-44120', incoterm: 'DAP planta', paso: 5,
+    salio: '2026-12-08', etaPuerto: '2026-12-09', etaPlanta: '2026-12-11', llego: '2026-12-11', requerida: '2026-12-15', proyecto: 'Línea de mezclado 2', area: 'Ingeniería de procesos',
+    prep: [['Documentos recibidos', true], ['Cimentación por verificar', true], ['Seguro por validar', true], ['Preparación de instalación', true]],
+    ev: [[0, '2026-12-07', 'Recolectado'], [1, '2026-12-08', 'Salió'], [3, '2026-12-09', 'En Nuevo Laredo'], [4, '2026-12-10', 'Liberado'], [5, '2026-12-11', 'Recibido en almacén de planta']],
+    docs: { factura: 'INV-US-7766', packing: 'PL-7766', bl: 'BOL-SAT-44120', pedimento: '26 24 3712 6011388' }, hilo: [] }
+];
+
+const app = document.getElementById('app');
+const dlg = document.getElementById('dlg');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const dia = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return d + ' ' + MES[m - 1] + (y !== HOY.getFullYear() ? ' ' + y : ''); };
+const fecha = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dias = (a, b) => Math.round((fecha(b) - fecha(a)) / 86400000);
+const recibido = e => e.paso === 5;
+const plural = n => n + (n === 1 ? ' día' : ' días');
+const tarde = e => !recibido(e) && (dias(e.requerida, e.etaPlanta) > 0 || (e.etaAntes && dias(e.etaAntes, e.etaPlanta) > 0));
+const riesgo = e => { if (recibido(e)) return 'bajo'; const h = dias(e.etaPlanta, e.requerida); return h < 0 ? 'alto' : h <= 3 ? 'medio' : 'bajo'; };
+const porRecibir = e => !recibido(e) && dias(fmt(HOY), e.etaPlanta) <= 7;
+const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const docsFaltan = e => Object.keys(DOCS).filter(k => !e.docs[k] && (k !== 'pedimento' || e.paso >= 4) && (e.paso >= 1 || k === 'factura'));
+let filtro = 'todos', busca = '', tab = 'ing';
+
+function estadoTag(e) {
+  if (recibido(e)) return '<span class="tag t-ok">Recibido en planta</span>';
+  if (tarde(e)) return '<span class="tag t-late">Con retraso · ' + PASOS[e.paso] + '</span>';
+  if (e.paso === 4) return '<span class="tag t-aduana">En aduana</span>';
+  if (e.paso === 0) return '<span class="tag t-gris">Por recolectar</span>';
+  return '<span class="tag">' + PASOS[e.paso] + '</span>';
+}
+const modo = e => `<span class="mode">${ICO[MODO[e.modo]]}${e.modo}</span>`;
+const ultimo = e => e.ev[e.ev.length - 1];
+const llegada = e => recibido(e) ? 'Recibido ' + dia(e.llego) : (tarde(e) ? `<span class="late">${dia(e.etaPlanta)}</span>` : dia(e.etaPlanta)) + ' <span class="muted">estimada</span>';
+const alertas = () => {
+  const a = [];
+  E.forEach(e => {
+    if (e.etaAntes && dias(e.etaAntes, e.etaPlanta) > 0 && !recibido(e)) a.push({ e, rojo: dias(e.requerida, e.etaPlanta) > 0, t: `Cambio de ETA: +${plural(dias(e.etaAntes, e.etaPlanta))}`, d: `${e.eq}: llega a planta el ${dia(e.etaPlanta)} (antes ${dia(e.etaAntes)}). ${e.cambio || ''}` });
+    if (!recibido(e) && dias(e.requerida, e.etaPlanta) > 0) a.push({ e, rojo: true, t: 'Riesgo para el arranque', d: `${e.eq} se necesita el ${dia(e.requerida)} para ${e.proyecto}; llega el ${dia(e.etaPlanta)}.` });
+    const f = docsFaltan(e).filter(k => k !== 'seguro' && k !== 'certificado');
+    if (f.length && e.paso >= 2) a.push({ e, rojo: false, t: 'Documentos pendientes', d: `${e.eq}: falta ${f.map(k => DOCS[k].toLowerCase()).join(', ')}.` });
+  });
+  return a;
+};
+
+function tabla(lista) {
+  return `<div class="scroll"><table class="stack">
+    <thead><tr><th>Equipo</th><th>PO</th><th>Forwarder</th><th>Modo</th><th>Último evento</th><th>Llegada a planta</th></tr></thead>
+    <tbody>${lista.map(e => `<tr class="go" data-id="${e.id}" tabindex="0">
+      <td><span class="eq">${esc(e.eq)}</span><br>${estadoTag(e)}</td>
+      <td>${esc(e.po)}</td><td>${esc(e.fw)}</td><td>${modo(e)}</td>
+      <td>${esc(ultimo(e)[2])}<br><span class="muted">${dia(ultimo(e)[1])}</span></td>
+      <td>${llegada(e)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ningún embarque con ese filtro.</td></tr>'}</tbody>
+  </table></div>`;
+}
+function ligarFilas() {
+  app.querySelectorAll('tr.go').forEach(r => {
+    const ir = () => { location.hash = 'eq-' + r.dataset.id; };
+    r.addEventListener('click', ir);
+    r.addEventListener('keydown', ev => { if (ev.key === 'Enter') ir(); });
+  });
+}
+const FILTROS = {
+  todos: e => true,
+  transito: e => e.paso >= 1 && e.paso <= 3,
+  aduana: e => e.paso === 4,
+  late: tarde,
+  recibir: porRecibir
+};
+function kpis() {
+  const k = (id, cls, ic, n, t) => `<button type="button" class="kpi ${cls}" data-f="${id}" aria-pressed="${filtro === id}"><span class="ic">${ICO[ic]}</span><span><b>${n}</b>${t}</span></button>`;
+  return `<div class="kpis">
+    ${k('transito', 'k-blue', 'barco', E.filter(FILTROS.transito).length, 'En tránsito')}
+    ${k('aduana', 'k-orange', 'aduana', E.filter(FILTROS.aduana).length, 'En aduana')}
+    ${k('late', 'k-red', 'alerta', E.filter(tarde).length, 'Con retraso')}
+    ${k('recibir', 'k-green', 'caja', E.filter(porRecibir).length, 'Por recibir esta semana')}
+  </div>`;
+}
+
+function vResumen() {
+  const lista = E.filter(FILTROS[filtro]).sort((a, b) => tarde(b) - tarde(a) || fecha(a.etaPlanta) - fecha(b.etaPlanta));
+  const al = alertas().slice(0, 3);
+  app.innerHTML = `
+    <div class="top"><div><h1>Vista general de embarques</h1><p>${E.filter(e => !recibido(e)).length} equipos en camino a planta · hoy ${dia(fmt(HOY))}</p></div></div>
+    ${kpis()}
+    <div class="grid2">
+      <section class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${({ todos: 'Todos los embarques', transito: 'En tránsito', aduana: 'En aduana', late: 'Con retraso', recibir: 'Por recibir esta semana' })[filtro]}</h2>${filtro !== 'todos' ? '<button type="button" class="btn alt sm" data-f="todos">Quitar filtro</button>' : ''}</div>${tabla(lista)}</section>
+      <section class="card"><h2>Alertas recientes</h2><div style="margin-top:12px">${al.map(a => `<a class="alert${a.rojo ? ' red' : ''}" href="#eq-${a.e.id}" style="text-decoration:none;color:inherit">${ICO.alerta}<span><b>${esc(a.t)}</b><p>${esc(a.d)}</p></span></a>`).join('')}</div><a href="#alertas">Ver todas</a></section>
+    </div>
+    <p class="note">Prototipo con datos de ejemplo: equipos, PO, forwarders, buques y fechas son ilustrativos.</p>`;
+  app.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { filtro = filtro === b.dataset.f ? 'todos' : b.dataset.f; vResumen(); }));
+  ligarFilas();
+}
+
+function vEmbarques() {
+  const q = busca.trim().toLowerCase();
+  const lista = E.filter(e => !q || [e.eq, e.po, e.fw, e.modo, e.origen, e.puerto, e.bl, e.proyecto].join(' ').toLowerCase().includes(q)).sort((a, b) => fecha(a.etaPlanta) - fecha(b.etaPlanta));
+  app.innerHTML = `
+    <div class="top"><div><h1>Embarques</h1><p>Todos los equipos comprados, de la recolección a la planta.</p></div>
+      <input type="search" id="q" placeholder="Equipo, PO, forwarder, BL, proyecto…" aria-label="Buscar embarque" value="${esc(busca)}" style="flex:1 1 260px;max-width:380px"></div>
+    <section class="card">${tabla(lista)}</section>
+    <p class="note">Prototipo con datos de ejemplo.</p>`;
+  const i = document.getElementById('q');
+  i.addEventListener('input', () => { busca = i.value; const p = i.selectionStart; vEmbarques(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(p, p); });
+  ligarFilas();
+}
+
+function vDetalle(e) {
+  const tramo1 = e.paso >= 3 ? 100 : e.paso === 2 ? 55 : e.paso === 1 ? 10 : 0;
+  const tramo2 = e.paso === 5 ? 100 : e.paso === 4 ? 30 : 0;
+  const cuandoPaso = i => { const x = e.ev.filter(v => v[0] === i).pop(); return x ? dia(x[1]) : ''; };
+  const cambio = e.etaAntes && dias(e.etaAntes, e.etaPlanta) > 0 && !recibido(e);
+  const datos = [['Proveedor', e.prov], ['Forwarder', e.fw], ['Transporte', e.transp], ['Carga', e.carga], ['BL / guía', e.bl || 'Por asignar'], ['Incoterm', e.incoterm], ['Proyecto', e.proyecto], ['Área', e.area]];
+  app.innerHTML = `
+    <a class="back" href="#embarques">← Embarques</a>
+    <div class="top"><div><h1>${esc(e.eq)}</h1><p>${esc(e.po)} · ${e.modo} · ${esc(e.fw)} · ${estadoTag(e)}</p></div></div>
+    ${cambio ? `<div class="alert${tarde(e) && dias(e.requerida, e.etaPlanta) > 0 ? ' red' : ''}">${ICO.alerta}<span><b>Cambio de ETA: +${plural(dias(e.etaAntes, e.etaPlanta))}</b><p>${esc(e.cambio || '')} Se notificó por correo a Ingeniería y Compras y se marcó la alerta en planta.</p></span></div>` : ''}
+    <div class="grid2">
+      <div class="stackv">
+        <section class="card"><h2>Ruta</h2>
+          <div class="route">
+            <div class="node on"><i></i><b>${esc(e.origen)}</b><span>Origen</span></div>
+            <div class="leg"><em>${e.modo}</em><i style="width:${tramo1}%"></i></div>
+            <div class="node${e.paso >= 3 ? ' on' : ''}"><i></i><b>${esc(e.puerto)}</b><span>${e.modo === 'Aéreo' ? 'Aeropuerto' : e.modo === 'Terrestre' ? 'Cruce fronterizo' : 'Puerto'}</span></div>
+            <div class="leg"><em>Aduana y terrestre</em><i style="width:${tramo2}%"></i></div>
+            <div class="node${recibido(e) ? ' on' : ''}"><i></i><b>Planta San Luis Potosí</b><span>Destino</span></div>
+          </div>
+          <div class="dates">
+            <div class="date"><span>${e.modo === 'Aéreo' ? 'Llegada a aeropuerto' : e.modo === 'Terrestre' ? 'Llegada al cruce' : 'ETA a puerto'}</span><b>${dia(e.etaPuerto)}</b></div>
+            <div class="date${tarde(e) ? ' warn' : ''}"><span>${recibido(e) ? 'Recibido en planta' : 'Entrega a planta (estimada)'}</span><b>${dia(e.llego || e.etaPlanta)}</b>${cambio ? `<span>Antes ${dia(e.etaAntes)}</span>` : ''}</div>
+            <div class="date"><span>Fecha requerida</span><b>${dia(e.requerida)}</b></div>
+          </div>
+        </section>
+        <section class="card"><h2>Etapas</h2><ol class="steps" style="margin-top:16px" aria-label="Etapas del embarque">
+          ${PASOS.map((p, i) => `<li class="${i < e.paso || (recibido(e) && i === 5) ? 'done' : i === e.paso ? 'now' : ''}"${i === e.paso ? ' aria-current="step"' : ''}><b>${p}</b><span>${cuandoPaso(i)}</span></li>`).join('')}
+        </ol></section>
+        <section class="card"><h2>Bitácora</h2><ol class="tl">${e.ev.slice().reverse().map(v => `<li><time>${dia(v[1])}</time><span><b>${PASOS[v[0]]}</b><br>${esc(v[2])}</span></li>`).join('')}</ol></section>
+      </div>
+      <div class="stackv">
+        <section class="card"><h2>Documentos</h2><div class="docs">
+          ${Object.keys(DOCS).map(k => e.docs[k] ? `<button type="button" class="btn alt sm" data-ver="${k}">${DOCS[k]}</button>` : `<span class="btn alt sm doc-miss" title="Pendiente">${DOCS[k]} · pendiente</span>`).join('')}
+        </div></section>
+        <section class="card"><h2>Datos del embarque</h2><dl>${datos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
+      </div>
+    </div>
+    <p class="note">Prototipo con datos de ejemplo.</p>`;
+  app.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => ver(e, b.dataset.ver)));
+}
+
+function ver(e, k) {
+  document.getElementById('dlg-t').textContent = DOCS[k] + ' · ' + e.po;
+  const meta = p => '<div class="meta">' + p.map(([a, b]) => `<div><b>${a}</b><br>${esc(b)}</div>`).join('') + '</div>';
+  document.getElementById('dlg-b').innerHTML = `<h3>${DOCS[k]} ${esc(e.docs[k])}</h3>${meta([['Equipo', e.eq], ['PO', e.po], ['Proveedor', e.prov], ['Origen', e.origen], ['Forwarder', e.fw], ['Incoterm', e.incoterm], ['Carga', e.carga], ['BL / guía', e.bl]])}
+    <p style="color:#666">Vista ilustrativa. En el portal real aquí se abre el PDF que subió el forwarder o Compras.</p>`;
+  dlg.showModal();
+}
+document.getElementById('dlg-x').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+
+function vMaquinaria() {
+  const activos = E.filter(e => !recibido(e)).sort((a, b) => ({ alto: 0, medio: 1, bajo: 2 }[riesgo(a)] - { alto: 0, medio: 1, bajo: 2 }[riesgo(b)]) || fecha(a.requerida) - fecha(b.requerida));
+  const ing = () => `<div class="pcards">${activos.map(e => {
+    const r = riesgo(e), hechos = e.prep.filter(p => p[1]).length;
+    const cambio = e.etaAntes && dias(e.etaAntes, e.etaPlanta) > 0;
+    return `<section class="card" data-eq="${e.id}">
+      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3><a href="#eq-${e.id}">${esc(e.eq)}</a></h3><span class="muted">${esc(e.proyecto)} · ${esc(e.po)}</span></div><span class="risk r-${r}">Riesgo ${r} para arranque</span></div>
+      <div class="dates"><div class="date"><span>Fecha requerida</span><b>${dia(e.requerida)}</b></div><div class="date${r === 'alto' ? ' warn' : ''}"><span>Entrega estimada</span><b>${dia(e.etaPlanta)}</b></div></div>
+      ${cambio ? `<div class="alert${r === 'alto' ? ' red' : ''}" style="margin:12px 0 0">${ICO.alerta}<span><b>Cambio de ETA: +${plural(dias(e.etaAntes, e.etaPlanta))}</b><p>Notificación por correo y alerta en planta.</p></span></div>` : ''}
+      <p style="margin:14px 0 0"><b>Preparación en planta</b> <span class="muted">· ${hechos} de ${e.prep.length}</span></p>
+      <div class="bar"><i style="width:${hechos / e.prep.length * 100}%"></i></div>
+      <ul class="check">${e.prep.map((p, i) => `<li><label><input type="checkbox" data-p="${e.id}|${i}"${p[1] ? ' checked' : ''}><span class="${p[1] ? '' : 'no'}">${esc(p[0])}</span></label></li>`).join('')}</ul>
+      <div class="thread"><b>Seguimiento compartido</b>
+        ${e.hilo.map(m => `<div class="msg"><b>${esc(m[0])}</b> <span class="muted">${esc(m[1])}</span><br>${esc(m[2])}</div>`).join('') || '<p class="muted" style="margin:6px 0">Sin comentarios todavía.</p>'}
+        <form class="row" data-c="${e.id}" style="margin-top:8px"><input type="text" id="c-${e.id}" placeholder="Escribe una nota para Compras e Ingeniería" style="flex:1 1 200px" required><button class="btn sm" type="submit">Enviar</button></form>
+      </div>
+    </section>`;
+  }).join('')}</div>`;
+  const com = () => `<section class="card"><div class="scroll"><table class="stack">
+      <thead><tr><th>PO</th><th>Equipo</th><th>Proveedor</th><th>Incoterm</th><th>Forwarder</th><th>Documentos</th><th>Llegada a planta</th></tr></thead>
+      <tbody>${E.map(e => { const f = docsFaltan(e); return `<tr class="go" data-id="${e.id}" tabindex="0"><td>${esc(e.po)}</td><td class="eq">${esc(e.eq)}</td><td>${esc(e.prov)}</td><td>${esc(e.incoterm)}</td><td>${esc(e.fw)}</td>
+        <td>${f.length ? `<span class="${e.paso >= 2 ? 'late' : 'muted'}">Faltan ${f.length}</span>` : 'Completos'}</td><td>${llegada(e)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+  app.innerHTML = `
+    <div class="top"><div><h1>Ingeniería y Compras</h1><p>Equipos para mis proyectos: cuándo llegan contra cuándo se necesitan.</p></div></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-t="ing" aria-selected="${tab === 'ing'}">Ingeniería</button><button type="button" role="tab" data-t="com" aria-selected="${tab === 'com'}">Compras</button></div>
+    ${tab === 'ing' ? ing() : com()}
+    <p class="note">Prototipo con datos de ejemplo. Lo que marques o escribas sólo vive en esta pestaña.</p>`;
+  app.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; vMaquinaria(); }));
+  app.querySelectorAll('[data-p]').forEach(c => c.addEventListener('change', () => { const [id, i] = c.dataset.p.split('|'); E.find(x => x.id === id).prep[i][1] = c.checked; vMaquinaria(); }));
+  app.querySelectorAll('form[data-c]').forEach(f => f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const e = E.find(x => x.id === f.dataset.c), t = document.getElementById('c-' + e.id).value.trim();
+    if (!t) return;
+    const d = new Date();
+    e.hilo.push(['Tú', d.getDate() + '-' + MES[d.getMonth()], t]);
+    vMaquinaria();
+  }));
+  ligarFilas();
+}
+
+function vDocumentos() {
+  const filas = [];
+  E.forEach(e => Object.keys(DOCS).forEach(k => {
+    if (e.docs[k]) filas.push({ e, k, ok: true });
+    else if (docsFaltan(e).includes(k)) filas.push({ e, k, ok: false });
+  }));
+  filas.sort((a, b) => a.ok - b.ok || b.e.paso - a.e.paso);
+  app.innerHTML = `
+    <div class="top"><div><h1>Documentos</h1><p>${filas.filter(f => !f.ok).length} pendientes de ${filas.length}. Primero los pendientes de equipos más avanzados.</p></div></div>
+    <section class="card"><div class="scroll"><table class="stack">
+      <thead><tr><th>Documento</th><th>Equipo</th><th>PO</th><th>Folio</th><th></th></tr></thead>
+      <tbody>${filas.map(({ e, k, ok }) => `<tr><td><b class="${ok ? '' : e.paso >= 2 ? 'late' : 'muted'}">${DOCS[k]}</b></td><td><a href="#eq-${e.id}">${esc(e.eq)}</a></td><td>${esc(e.po)}</td>
+        <td>${ok ? esc(e.docs[k]) : 'Pendiente'}</td><td>${ok ? `<button type="button" class="btn alt sm" data-ver="${e.id}|${k}">Ver</button>` : ''}</td></tr>`).join('')}</tbody>
+    </table></div></section>
+    <p class="note">Prototipo con datos de ejemplo.</p>`;
+  app.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => { const [id, k] = b.dataset.ver.split('|'); ver(E.find(x => x.id === id), k); }));
+}
+
+function vAlertas() {
+  const a = alertas().sort((x, y) => y.rojo - x.rojo);
+  app.innerHTML = `
+    <div class="top"><div><h1>Alertas</h1><p>Cada alerta se manda por correo a Ingeniería y Compras y se muestra en la pantalla de planta.</p></div></div>
+    <section class="card">${a.map(x => `<a class="alert${x.rojo ? ' red' : ''}" href="#eq-${x.e.id}" style="text-decoration:none;color:inherit">${ICO.alerta}<span><b>${esc(x.t)}</b><p>${esc(x.d)}</p></span></a>`).join('') || '<p class="muted">Sin alertas.</p>'}</section>
+    <p class="note">Prototipo con datos de ejemplo.</p>`;
+}
+
+function ruta() {
+  const h = location.hash.slice(1);
+  const e = h.startsWith('eq-') ? E.find(x => x.id === h.slice(3)) : null;
+  const v = e ? 'embarques' : (['embarques', 'maquinaria', 'documentos', 'alertas'].includes(h) ? h : 'resumen');
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === v));
+  document.getElementById('nalertas').textContent = alertas().length;
+  if (e) vDetalle(e);
+  else ({ resumen: vResumen, embarques: vEmbarques, maquinaria: vMaquinaria, documentos: vDocumentos, alertas: vAlertas })[v]();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', ruta);
+ruta();
+}
+</script>
+</body>
+</html>
